@@ -64,7 +64,7 @@ const HELP = `Usage:
   orbs backup restore <backup-directory>
 
 Without a command, the daemon starts in the foreground.
-Service commands change startup at the next macOS login, not the running daemon.
+Service commands change startup at the next login (launchd on macOS, systemd --user on Linux), not the running daemon.
 Backup commands work on the data directory directly; stop the daemon first.
 `;
 
@@ -533,11 +533,25 @@ async function coreNativeDetach(): Promise<void> {
 }
 
 async function coreNativeService(command: 'register' | 'unregister'): Promise<void> {
-  if (process.platform !== 'darwin') {
-    throw new Errors.INTERNAL_ERROR({ internal: 'Login services are supported on macOS only.' });
-  }
-
   const label = `bots.daemon.${createHash('sha256').update(ROOT).digest('hex').slice(0, 12)}`;
+
+  await match(process.platform)
+    .with('darwin', () => coreNativeServiceMacos(command, label))
+    .with('linux', () => coreNativeServiceLinux(command, label))
+    .otherwise(() => {
+      throw new Errors.INTERNAL_ERROR({ internal: 'Login services are supported on macOS and Linux only.' });
+    });
+}
+
+function coreNativeServiceEnv() {
+  return {
+    ...Object.fromEntries(Object.entries(env).map(([key, value]) => [key, String(value)])),
+    DATA_DIR: ROOT,
+    PATH: process.env.PATH ?? '/usr/bin:/bin:/usr/sbin:/sbin',
+  };
+}
+
+async function coreNativeServiceMacos(command: 'register' | 'unregister', label: string): Promise<void> {
   const path = join(homedir(), 'Library', 'LaunchAgents', `${label}.plist`);
 
   if (command === 'unregister') {
@@ -555,11 +569,7 @@ async function coreNativeService(command: 'register' | 'unregister'): Promise<vo
     Label: label,
     ProgramArguments: [process.execPath, ENTRY, 'start'],
     WorkingDirectory: resolve(import.meta.dirname, '../..'),
-    EnvironmentVariables: {
-      ...Object.fromEntries(Object.entries(env).map(([key, value]) => [key, String(value)])),
-      DATA_DIR: ROOT,
-      PATH: process.env.PATH ?? '/usr/bin:/bin:/usr/sbin:/sbin',
-    },
+    EnvironmentVariables: coreNativeServiceEnv(),
     RunAtLoad: true,
     StandardOutPath: LOG,
     StandardErrorPath: LOG,
@@ -575,6 +585,63 @@ async function coreNativeService(command: 'register' | 'unregister'): Promise<vo
   await mkdir(dirname(LOG), { recursive: true, mode: OWNER_ONLY });
   await mkdir(dirname(path), { recursive: true, mode: OWNER_ONLY });
   await writeFile(path, result.stdout, { mode: 0o600 });
+  log.info({
+    tag: 'daemon',
+    message: 'Login startup enabled for the next login; the running daemon is unchanged',
+    path,
+  });
+}
+
+async function coreNativeServiceLinux(command: 'register' | 'unregister', label: string): Promise<void> {
+  const unit = `${label}.service`;
+  const path = join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'systemd', 'user', unit);
+
+  const systemctl = (...args: string[]): void => {
+    const result = Bun.spawnSync(['systemctl', '--user', ...args], { stdout: 'ignore', stderr: 'pipe' });
+
+    if (result.exitCode !== 0) {
+      throw new Errors.INTERNAL_ERROR({ internal: `systemctl --user ${args.join(' ')} failed: ${result.stderr.toString().trim()}` });
+    }
+  };
+
+  if (command === 'unregister') {
+    await lstat(path).then(() => systemctl('disable', unit), () => undefined);
+    await rm(path, { force: true });
+    systemctl('daemon-reload');
+    log.info({
+      tag: 'daemon',
+      message: 'Login startup disabled; the running daemon is unchanged',
+      path,
+    });
+
+    return;
+  }
+
+  const specifiers = (value: string) => value.replaceAll('%', '%%');
+  const quoted = (value: string) => `"${specifiers(value).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+
+  const lines = [
+    '[Unit]',
+    `Description=${specifiers(env.APP_NAME)} daemon`,
+    '',
+    '[Service]',
+    `ExecStart=${[process.execPath, ENTRY, 'start'].map((arg) => quoted(arg).replaceAll('$', () => '$$')).join(' ')}`,
+    `WorkingDirectory=${specifiers(resolve(import.meta.dirname, '../..'))}`,
+    ...Object.entries(coreNativeServiceEnv()).map(([key, value]) => `Environment=${quoted(`${key}=${value}`)}`),
+    `StandardOutput=append:${specifiers(LOG)}`,
+    `StandardError=append:${specifiers(LOG)}`,
+    'UMask=0077',
+    '',
+    '[Install]',
+    'WantedBy=default.target',
+    '',
+  ];
+
+  await mkdir(dirname(LOG), { recursive: true, mode: OWNER_ONLY });
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, lines.join('\n'), { mode: 0o600 });
+  systemctl('daemon-reload');
+  systemctl('enable', unit);
   log.info({
     tag: 'daemon',
     message: 'Login startup enabled for the next login; the running daemon is unchanged',

@@ -84,7 +84,7 @@ Run `bun link` in `apps/daemon` once, then:
 orbs start                # Run in the foreground; Ctrl+C stops it
 orbs start --detach       # Run in the background
 orbs pair                 # Print a new pairing code, link and QR code
-orbs service register     # Start the daemon at every macOS login
+orbs service register     # Start the daemon at every login (macOS LaunchAgent, Linux systemd user unit)
 orbs service unregister   # Stop starting it at login
 ```
 
