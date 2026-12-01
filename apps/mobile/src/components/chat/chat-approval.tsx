@@ -1,8 +1,11 @@
 import { ROOMS_APPROVAL_CHOICES, roomsApprovalText, toolPresentation } from '@repo/client/client';
 import { useChatApproval } from '@repo/client/react';
 import { m } from '@repo/i18n/client';
+import { ArrowRight } from 'lucide-react-native';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { MessageCode } from '@/components/ui/message';
-import { QuestionCard, QuestionCardHeader, QuestionCardOption, QuestionCardOptions } from '@/components/ui/question-card';
+import { QuestionCard, QuestionCardField, QuestionCardHeader, QuestionCardOption, QuestionCardOptions } from '@/components/ui/question-card';
 import { Text } from '@/components/ui/text';
 import type { ToolApproval } from '@repo/contracts/universal';
 
@@ -34,6 +37,26 @@ export function ChatApproval({ approval, botName }: ChatApprovalProps) {
           </QuestionCardOption>
         ))}
       </QuestionCardOptions>
+      <QuestionCardField
+        accessibilityLabel={m.rooms_chat_approval_reason()}
+        action={(
+          <Button
+            accessibilityLabel={m.rooms_chat_approval_reason_send()}
+            disabled={answer.isAnswered || !answer.canDecline}
+            size="icon-md"
+            onPress={answer.decline}
+          >
+            <Icon icon={ArrowRight} size="sm" />
+          </Button>
+        )}
+        editable={!answer.isAnswered}
+        maxLength={500}
+        placeholder={m.rooms_chat_approval_reason()}
+        returnKeyType="send"
+        value={answer.typed}
+        onChangeText={answer.setTyped}
+        onSubmitEditing={answer.decline}
+      />
       {answer.problem ? <Text tone="destructive" variant="small">{answer.problem}</Text> : null}
     </QuestionCard>
   );

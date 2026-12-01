@@ -12,7 +12,7 @@ export function useChatApproval(approval: ToolApproval) {
   const [typed, setTyped] = useState('');
   const answer = useMutation(rpc.tools.answer.mutationOptions({ meta: { invalidates: [rpc.tools.pending.key()] } }));
   const isGone = (answer.error instanceof ORPCError && answer.error.code === 'NOT_FOUND') || answer.data?.accepted === false;
-  const reason = typed.trim();
+  const reason = match(typed.trim()).with('', () => undefined).otherwise((value) => value);
 
   const reply = (choice: ChatApprovalDecision, note?: string) => answer.mutate({
     botId: approval.botId,
@@ -32,10 +32,10 @@ export function useChatApproval(approval: ToolApproval) {
     problem: chatAnswerProblem({ isGone, isError: answer.isError }),
     typed,
     setTyped,
-    canDecline: reason !== '',
-    answer: (choice: ChatApprovalDecision) => reply(choice),
+    canDecline: reason !== undefined,
+    answer: (choice: ChatApprovalDecision) => reply(choice, match(choice).with('deny', () => reason).otherwise(() => undefined)),
     decline: () => match(reason)
-      .with('', () => undefined)
+      .with(undefined, () => undefined)
       .otherwise((value) => reply('deny', value)),
   };
 }
