@@ -1,5 +1,6 @@
 import { ORPCError } from '@orpc/client';
 import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { match } from 'ts-pattern';
 import { chatAnswerProblem } from '../services/chat/chat.utils';
 import { useRpc } from './use-rpc';
@@ -8,8 +9,18 @@ import type { ToolApproval } from '@repo/contracts/universal';
 
 export function useChatApproval(approval: ToolApproval) {
   const { rpc } = useRpc();
+  const [typed, setTyped] = useState('');
   const answer = useMutation(rpc.tools.answer.mutationOptions({ meta: { invalidates: [rpc.tools.pending.key()] } }));
   const isGone = (answer.error instanceof ORPCError && answer.error.code === 'NOT_FOUND') || answer.data?.accepted === false;
+  const reason = typed.trim();
+
+  const reply = (choice: ChatApprovalDecision, note?: string) => answer.mutate({
+    botId: approval.botId,
+    id: approval.id,
+    approved: choice !== 'deny',
+    always: choice === 'always',
+    reason: note,
+  });
 
   return {
     chosen: match(answer.variables)
@@ -19,11 +30,12 @@ export function useChatApproval(approval: ToolApproval) {
       .otherwise(() => undefined),
     isAnswered: answer.isPending || answer.data?.accepted === true,
     problem: chatAnswerProblem({ isGone, isError: answer.isError }),
-    answer: (choice: ChatApprovalDecision) => answer.mutate({
-      botId: approval.botId,
-      id: approval.id,
-      approved: choice !== 'deny',
-      always: choice === 'always',
-    }),
+    typed,
+    setTyped,
+    canDecline: reason !== '',
+    answer: (choice: ChatApprovalDecision) => reply(choice),
+    decline: () => match(reason)
+      .with('', () => undefined)
+      .otherwise((value) => reply('deny', value)),
   };
 }

@@ -1,7 +1,9 @@
 import { ROOMS_APPROVAL_CHOICES, roomsApprovalText, toolPresentation } from '@repo/client/client';
 import { useChatApproval } from '@repo/client/react';
 import { m } from '@repo/i18n/client';
-import { Question, QuestionDescription, QuestionHeader, QuestionHeading, QuestionOption, QuestionOptions, QuestionTitle } from '../ai/question';
+import IconArrowRight from '~icons/lucide/arrow-right';
+import { PromptInputSubmit } from '../ai/prompt-input';
+import { Question, QuestionDescription, QuestionField, QuestionHeader, QuestionHeading, QuestionOption, QuestionOptions, QuestionTitle } from '../ai/question';
 import { ToolCodeBlock } from '../ai/tool';
 import { ToolInput } from '../tools/tool-input';
 import type { ToolApproval } from '@repo/contracts/universal';
@@ -40,6 +42,31 @@ export function RoomsChatApproval({ approval, botName, className }: RoomsChatApp
           </QuestionOption>
         ))}
       </QuestionOptions>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          answer.decline();
+        }}
+      >
+        <QuestionField
+          action={(
+            <PromptInputSubmit
+              aria-label={m.rooms_chat_approval_reason_send()}
+              disabled={answer.isAnswered || !answer.canDecline}
+              size="icon-md"
+              title={m.rooms_chat_approval_reason_send()}
+            >
+              <IconArrowRight />
+            </PromptInputSubmit>
+          )}
+          aria-label={m.rooms_chat_approval_reason()}
+          disabled={answer.isAnswered}
+          maxLength={500}
+          placeholder={m.rooms_chat_approval_reason()}
+          value={answer.typed}
+          onChange={(event) => answer.setTyped(event.target.value)}
+        />
+      </form>
       {answer.problem ? <p className="px-1 text-xs text-destructive" role="alert">{answer.problem}</p> : null}
     </Question>
   );

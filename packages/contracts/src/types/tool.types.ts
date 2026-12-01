@@ -39,10 +39,13 @@ export const toolApprovalList = z.array(toolApproval);
 
 export const toolAlwaysAllowed = z.array(z.string().min(1).max(200)).max(200);
 
+export const toolDenyReason = z.string().trim().min(1).max(500);
+
 export const toolAnswer = toolPending.extend({
   id: z.number().int().positive(),
   approved: z.boolean(),
   always: z.boolean().optional(),
+  reason: toolDenyReason.optional(),
 });
 
 export const toolAnswerResult = z.object({ accepted: z.boolean() });
