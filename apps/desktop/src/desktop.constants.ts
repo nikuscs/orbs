@@ -2,13 +2,16 @@ import { match } from 'ts-pattern';
 import type { DesktopPlatform } from './types/desktop.types';
 
 export const DESKTOP = {
-  platform: match(process.platform)
-    .returnType<DesktopPlatform>()
-    .with('darwin', () => 'macos')
-    .with('linux', () => 'linux')
-    .otherwise((platform) => {
-      throw new Error(`The desktop app runs on macOS and Linux, not ${platform}.`);
-    }),
+  /** A getter, so webviews such as the connect view can import these constants without Node's `process`. */
+  get platform(): DesktopPlatform {
+    return match(process.platform)
+      .returnType<DesktopPlatform>()
+      .with('darwin', () => 'macos')
+      .with('linux', () => 'linux')
+      .otherwise((platform) => {
+        throw new Error(`The desktop app runs on macOS and Linux, not ${platform}.`);
+      });
+  },
   ports: Array.from({ length: 10 }, (_, index) => 47190 + index),
   daemonPortOffset: 100,
   localHost: '127.0.0.1',
