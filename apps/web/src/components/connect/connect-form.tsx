@@ -95,7 +95,7 @@ export function ConnectForm() {
 
   return (
     <Form {...form}>
-      <form className="mx-auto grid w-full max-w-68 gap-5" onSubmit={form.handleSubmit(handleSubmit)}>
+      <form className="mx-auto grid w-full max-w-68 gap-5" onSubmit={(event) => void form.handleSubmit(handleSubmit)(event)}>
         <fieldset className="contents" disabled={form.formState.isSubmitting}>
           <FormOTP
             required

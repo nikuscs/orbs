@@ -1,7 +1,7 @@
 import { useKeyboardChatComposerInset } from '@legendapp/list/keyboard';
 import { botBubble, CHAT, chatActivityMessage, chatActivityStartedAt, roomsMessageText, roomsReactionGroups, roomsTimeLabel } from '@repo/client/client';
 import { useChatUnread } from '@repo/client/native';
-import { chatQueries, useChatPendingSync, useChatReaction, useChatRoom } from '@repo/client/react';
+import { chatQueries, useChatPendingSync, useChatReaction, useChatRoom, useRoomsNow } from '@repo/client/react';
 import { getLocale, m } from '@repo/i18n/client';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -144,7 +144,7 @@ function ChatRoomView({ session, bot, bots, view, focusEntryId, replyToEntryId, 
   const reaction = useChatReaction(bot.id);
   useChatPendingSync();
   const unread = useChatUnread(bot.id, list, messages);
-  const now = new Date();
+  const now = useRoomsNow();
 
   const groups = (message: ChatMessageItem, reactions: Map<number, ConversationReaction>) => roomsReactionGroups({
     reaction: reactions.get(message.metadata?.entryId ?? 0),

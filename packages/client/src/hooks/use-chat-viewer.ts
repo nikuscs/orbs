@@ -3,12 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { CHAT } from '../services/chat/chat.constants';
 import { chatMessages } from '../services/chat/chat.utils';
 import { roomsFileImages, roomsTimeLabel } from '../services/rooms/rooms.utils';
+import { useRoomsNow } from './use-rooms-now';
 import { useRpc } from './use-rpc';
 import type { ChatViewerParams } from '../types/chat.types';
 import type { RoomsFilePart } from '../types/rooms.types';
 
 export function useChatViewer({ bot, entryId, attachmentId }: ChatViewerParams) {
   const { rpc } = useRpc();
+  const now = useRoomsNow();
   const url = `${CHAT.attachmentScheme}${attachmentId}`;
 
   const { data: page } = useQuery({
@@ -30,7 +32,7 @@ export function useChatViewer({ bot, entryId, attachmentId }: ChatViewerParams) 
 
   const time = metadata ? roomsTimeLabel({
     createdAt: metadata.createdAt,
-    now: new Date(),
+    now,
     locale: getLocale(),
   }) : undefined;
 

@@ -1,5 +1,5 @@
 import { botBubble, CHAT, chatActivityMessage, chatActivityStartedAt, chatPairMessages, roomsTimeLabel } from '@repo/client/client';
-import { chatQueries, useChatPendingSync, useChatRoom } from '@repo/client/react';
+import { chatQueries, useChatPendingSync, useChatRoom, useRoomsNow } from '@repo/client/react';
 import { getLocale, m } from '@repo/i18n/client';
 import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
@@ -90,7 +90,7 @@ function ChatPairView({ session, asker, peer, bots, view }: ChatPairViewProps) {
   });
 
   const messages = chatPairMessages(room.messages, asker.id);
-  const now = new Date();
+  const now = useRoomsNow();
   useChatPendingSync();
 
   return (

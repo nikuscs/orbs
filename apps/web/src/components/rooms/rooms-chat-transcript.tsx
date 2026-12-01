@@ -1,4 +1,5 @@
 import { CHAT, roomsReactionGroups, roomsTimeLabel } from '@repo/client/client';
+import { useRoomsNow } from '@repo/client/react';
 import { m } from '@repo/i18n/client';
 import { getLocale } from '@repo/i18n/runtime';
 import { botBubbleStyle } from '@repo/ui/bot.client';
@@ -40,7 +41,7 @@ export function RoomsChatTranscript({
   composerHeight = 0,
   onReply,
 }: RoomsChatTranscriptProps) {
-  const now = new Date();
+  const now = useRoomsNow();
   const focusedId = focusedEntryId === undefined ? undefined : messages.find((message) => message.metadata?.entryIds.includes(focusedEntryId))?.id;
   const firstUnreadId = unread ? messages.find((message) => message.role !== 'user' && (message.metadata?.entryId ?? 0) > unread.throughEntryId)?.id : undefined;
 

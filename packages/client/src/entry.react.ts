@@ -30,6 +30,7 @@ export * from './hooks/use-chat-room';
 export * from './hooks/use-chat-viewer';
 export * from './hooks/use-chat-send';
 export * from './hooks/use-chat-settings';
+export * from './hooks/use-rooms-now';
 export * from './hooks/use-rpc';
 export * from './hooks/use-settings-device-revoke';
 export * from './hooks/use-settings-devices';

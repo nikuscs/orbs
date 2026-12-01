@@ -8,15 +8,45 @@ export function toolBlocks({ parts, hideVerbose = false }: ToolTypes.ToolBlocksP
     const last = blocks.at(-1);
 
     if (part.type === 'text') {
-      return last?.kind === 'text' ? [...blocks.slice(0, -1), { ...last, parts: [...last.parts, part] }] : [...blocks, { kind: 'text', index, parts: [part] }];
+      if (last?.kind === 'text') {
+        last.parts.push(part);
+      } else {
+        blocks.push({
+          kind: 'text',
+          index,
+          parts: [part],
+        });
+      }
+
+      return blocks;
     }
 
     if (part.type === 'reasoning') {
-      return last?.kind === 'reasoning' ? [...blocks.slice(0, -1), { ...last, parts: [...last.parts, part] }] : [...blocks, { kind: 'reasoning', index, parts: [part] }];
+      if (last?.kind === 'reasoning') {
+        last.parts.push(part);
+      } else {
+        blocks.push({
+          kind: 'reasoning',
+          index,
+          parts: [part],
+        });
+      }
+
+      return blocks;
     }
 
     if (part.type === 'data-failure') {
-      return [...(last?.kind === 'failure' ? blocks.slice(0, -1) : blocks), { kind: 'failure', index, text: part.data.text }];
+      if (last?.kind === 'failure') {
+        blocks.pop();
+      }
+
+      blocks.push({
+        kind: 'failure',
+        index,
+        text: part.data.text,
+      });
+
+      return blocks;
     }
 
     if (part.type !== 'dynamic-tool') {
@@ -26,13 +56,25 @@ export function toolBlocks({ parts, hideVerbose = false }: ToolTypes.ToolBlocksP
     const artifact = TOOL_ARTIFACT_NAMES.has(part.toolName) && part.state === 'output-available' ? toolCallArtifact.safeParse(part.output).data : undefined;
 
     if (artifact) {
-      return [...blocks, { kind: 'artifact', index, artifact }];
+      blocks.push({
+        kind: 'artifact',
+        index,
+        artifact,
+      });
+
+      return blocks;
     }
 
     const gif = part.toolName === GIF.toolName && part.state === 'output-available' ? gifToolDetails.safeParse(part.toolMetadata?.details).data : undefined;
 
     if (gif) {
-      return [...blocks, { kind: 'gif', index, gif }];
+      blocks.push({
+        kind: 'gif',
+        index,
+        gif,
+      });
+
+      return blocks;
     }
 
     if (part.toolName === GIF.toolName && !part.state.startsWith('output-')) {
@@ -44,20 +86,47 @@ export function toolBlocks({ parts, hideVerbose = false }: ToolTypes.ToolBlocksP
     const subagent = subagentInput ? { ...subagentInput, conversationId: subagentDetails?.conversationId } : undefined;
 
     if (subagent) {
-      return [...blocks, { kind: 'subagent', index, part, subagent }];
+      blocks.push({
+        kind: 'subagent',
+        index,
+        part,
+        subagent,
+      });
+
+      return blocks;
     }
 
     const event = toolEvent(part);
 
     if (event) {
-      return last?.kind === 'events' ? [...blocks.slice(0, -1), { ...last, events: toolEventsAppend(last.events, event) }] : [...blocks, { kind: 'events', index, events: [event] }];
+      if (last?.kind === 'events') {
+        last.events = toolEventsAppend(last.events, event);
+      } else {
+        blocks.push({
+          kind: 'events',
+          index,
+          events: [event],
+        });
+      }
+
+      return blocks;
     }
 
     if (TOOL_QUESTIONS.has(part.toolName) && !part.state.startsWith('output-')) {
       return blocks;
     }
 
-    return last?.kind === 'tools' ? [...blocks.slice(0, -1), { ...last, parts: [...last.parts, part] }] : [...blocks, { kind: 'tools', index, parts: [part] }];
+    if (last?.kind === 'tools') {
+      last.parts.push(part);
+    } else {
+      blocks.push({
+        kind: 'tools',
+        index,
+        parts: [part],
+      });
+    }
+
+    return blocks;
   }, []);
 
   if (!hideVerbose) {
