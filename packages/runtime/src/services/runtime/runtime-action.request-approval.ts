@@ -24,6 +24,7 @@ export async function runtimeActionRequestApproval(
       status: 'pending',
       answeredAt: null,
       answeredBy: null,
+      reason: null,
     };
 
     return {
@@ -66,7 +67,7 @@ export async function runtimeActionRequestApproval(
               return { isApproved: false, reason: null };
             })
             .with({ status: 'allowed' }, () => ({ isApproved: true, reason: null }))
-            .with({ status: 'denied' }, (denied) => ({ isApproved: false, reason: denied.reason ?? null }))
+            .with({ status: 'denied' }, (denied) => ({ isApproved: false, reason: denied.reason }))
             .otherwise(() => ({ isApproved: false, reason: null }));
         }, context);
       } finally {

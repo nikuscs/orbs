@@ -246,7 +246,7 @@ export interface RuntimeApproval extends PiDurableTypes.JsonObject {
   status: 'pending' | 'allowed' | 'denied' | 'expired';
   answeredAt: number | null;
   answeredBy: string | null;
-  reason?: string | null;
+  reason: string | null;
 }
 
 export interface RuntimeApprovalOutcome {
