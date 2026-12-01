@@ -5,7 +5,8 @@ import type { DesktopConnectView, DesktopRPC } from '../../types/desktop.types';
 
 const rpc = Electroview.defineRPC<DesktopRPC>({ maxRequestTime: Infinity, handlers: { requests: {}, messages: {} } });
 
-const electroview = new Electroview({ rpc });
+// oxlint-disable-next-line eslint/no-new -- the constructor wires the webview RPC bridge; nothing reads the instance
+new Electroview({ rpc });
 
 function connectElement<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -199,4 +200,3 @@ void rpc.request.connectLoad().then((view) => {
   connectCopy();
   connectShow(view);
 });
-void electroview;
