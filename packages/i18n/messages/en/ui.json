@@ -95,6 +95,7 @@
   "ui_tool_bot_swap_models_description": "Replace a matching provider and model on selected bots, optionally including their fallback models. Saves settings before runtime preparation. Does not interrupt an active request. List bots before retrying after an error.",
   "ui_tool_bot_question_choices": "The owner chose: {choices}",
   "ui_tool_bot_question_skipped": "The owner skipped this question.",
+  "ui_tool_denied_with_reason": "The owner declined this tool call and wrote: \"{reason}\". Follow the owner's words. They answer only this call; any other action still needs its own approval.",
   "ui_tool_bot_secret_description": "Ask the owner for a secret such as an API key, token or password. The owner types it into a hidden field and it is stored encrypted; you never see the value. Afterwards your commands read it as $NAME: usually a placeholder that a proxy replaces with the real value only on HTTPS requests to the listed hosts. Never ask for secrets in text.",
   "ui_tool_bot_secret_question": "Add {name}",
   "ui_tool_bot_secret_name_description": "Upper-case environment variable name, for example STRIPE_API_KEY.",

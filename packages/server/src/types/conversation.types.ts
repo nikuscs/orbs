@@ -58,6 +58,7 @@ export interface ConversationApproveParams {
   id: number;
   approved: boolean;
   always?: boolean;
+  reason?: string;
   answeredBy: string;
 }
 

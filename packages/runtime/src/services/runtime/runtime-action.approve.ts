@@ -39,6 +39,9 @@ export async function runtimeActionApprove(
               status,
               answeredAt: now,
               answeredBy: params.answeredBy,
+              reason: match(status)
+                .with('denied', () => params.reason ?? null)
+                .otherwise(() => null),
             };
 
             return { accepted };

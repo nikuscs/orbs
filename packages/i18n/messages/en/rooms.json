@@ -232,6 +232,8 @@
   "rooms_chat_approval_approve": "Approve",
   "rooms_chat_approval_always": "Always approve",
   "rooms_chat_approval_deny": "Decline",
+  "rooms_chat_approval_reason": "Or decline and tell the bot why",
+  "rooms_chat_approval_reason_send": "Decline with this reason",
   "rooms_chat_approval_gone": "This request is no longer waiting.",
   "rooms_chat_approval_error": "Your answer was not sent. Try again.",
   "rooms_chat_question_one": "Pick one, or type your own answer.",

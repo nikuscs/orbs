@@ -232,6 +232,7 @@ export type RuntimeToolDecision = 'allow' | 'deny' | 'ask';
 export interface RuntimeApprovalAnswer extends RuntimeConversationParams {
   id: number;
   approved: boolean;
+  reason?: string;
   answeredBy: string;
 }
 
@@ -245,6 +246,12 @@ export interface RuntimeApproval extends PiDurableTypes.JsonObject {
   status: 'pending' | 'allowed' | 'denied' | 'expired';
   answeredAt: number | null;
   answeredBy: string | null;
+  reason: string | null;
+}
+
+export interface RuntimeApprovalOutcome {
+  isApproved: boolean;
+  reason: string | null;
 }
 
 export interface RuntimeApprovalRequest {

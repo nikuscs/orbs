@@ -43,7 +43,7 @@ One retry on the bot's `fallbackModel` only when a request fails before any outp
 
 ## Approvals
 
-Read-only, Ask, Auto and Full. Auto asks Jev and approves only with a safe score of at least 0.9 and an ask-first score of at most 0.1 (`server/src/services/tool/tool.constants.ts`); otherwise it asks the owner. Only exact trusted registrations count as reads. Approval state lives in Pi task documents and survives restart.
+Read-only, Ask, Auto and Full. Auto asks Jev and approves only with a safe score of at least 0.9 and an ask-first score of at most 0.1 (`server/src/services/tool/tool.constants.ts`); otherwise it asks the owner. Only exact trusted registrations count as reads. Approval state lives in Pi task documents and survives restart. A decline may carry the owner's words (`tools.answer` `reason`); the blocked call returns them to the bot, and they allow no other call.
 
 ## Secrets
 

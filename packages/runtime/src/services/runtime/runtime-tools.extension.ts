@@ -1,8 +1,9 @@
 import { defineExtension, hook, ToolTask } from '@earendil-works/pi-durable';
+import * as m from '@repo/i18n/messages';
 import { match, P } from 'ts-pattern';
 import { runtimeActionRequestApproval } from './runtime-action.request-approval';
 import { runtimeBot } from './runtime.constants';
-import type { RuntimeToolsDeps } from '../../types/runtime.types';
+import type { RuntimeApprovalOutcome, RuntimeToolsDeps } from '../../types/runtime.types';
 
 export function runtimeToolsExtension({ harness, readOnlyTools, ownTools, permissions }: RuntimeToolsDeps) {
   return defineExtension({
@@ -44,25 +45,27 @@ export function runtimeToolsExtension({ harness, readOnlyTools, ownTools, permis
 
             context.abortSignal?.throwIfAborted();
 
-            const allowed = await match(decision)
-              .with('allow', () => true)
-              .with('deny', () => false)
-              .with('ask', async () => {
-                const approved = await runtimeActionRequestApproval({ harness }, {
+            const outcome = await match(decision)
+              .with('allow', (): RuntimeApprovalOutcome => ({ isApproved: true, reason: null }))
+              .with('deny', (): RuntimeApprovalOutcome => ({ isApproved: false, reason: null }))
+              .with('ask', async (): Promise<RuntimeApprovalOutcome> => {
+                const answer = await runtimeActionRequestApproval({ harness }, {
                   call: input,
                   taskId: api.taskId,
                   timeoutMs: await permissions.approvalTimeoutMs(),
                   context,
                 });
 
-                return approved && await permissions.authorize({ ...input, approved: true }, context) === 'allow';
+                const isApproved = answer.isApproved && await permissions.authorize({ ...input, approved: true }, context) === 'allow';
+
+                return { isApproved, reason: answer.reason };
               })
               .exhaustive();
 
-            return match(allowed)
-              .with(true, () => undefined)
-              .with(false, () => ({ block: 'Tool permission was denied or expired.' }))
-              .exhaustive();
+            return match(outcome)
+              .with({ isApproved: true }, () => undefined)
+              .with({ reason: P.string }, ({ reason }) => ({ block: m.ui_tool_denied_with_reason({ reason }) }))
+              .otherwise(() => ({ block: 'Tool permission was denied or expired.' }));
           })
           .otherwise(() => ({ block: 'This conversation has no bot identity.' }));
       },
